@@ -3,14 +3,18 @@ import http from 'http';
 import { Server } from 'socket.io';
 import cors from 'cors';
 
+// Só o frontend da Ágora pode chamar este servidor. Em dev, o padrão cobre o Vite;
+// em produção, CLIENT_URL recebe o domínio do site (ex.: https://agora.seudominio.com.br).
+const CLIENT_URL = process.env.CLIENT_URL ?? 'http://localhost:5173';
+
 const app = express();
-app.use(cors());
+app.use(cors({ origin: CLIENT_URL }));
 
 const server = http.createServer(app);
 
 const io = new Server(server, {
     cors: {
-        origin: "*",
+        origin: CLIENT_URL,
         methods: ["GET", "POST"]
     }
 });
