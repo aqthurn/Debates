@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import CabecalhoArena from '../components/CabecalhoArena';
+import OpcoesEmLinha from '../components/OpcoesEmLinha';
 import { useConexao } from '../hooks/useConexao';
 import { useSalas } from '../hooks/useSalas';
 import { obterNomeSalvo, salvarNome } from '../services/identidade';
@@ -13,9 +14,10 @@ import {
   OPCOES_RODADAS,
   OPCOES_SEGUNDOS,
   POSICOES,
+  TEMAS,
+  emMinutos,
 } from '../textos';
-import type { Posicao } from '../types/debate';
-import './HomePage.css';
+import type { Posicao, SalaResumo } from '../types/debate';
 import './Arena.css';
 
 export default function LobbyPage() {
@@ -39,13 +41,19 @@ export default function LobbyPage() {
 function NovoDebate() {
   const navegar = useNavigate();
   const conectado = useConexao();
-  const [tema, setTema] = useState('');
+  const [busca] = useSearchParams();
+  const [tema, setTema] = useState(() => (busca.get('tema') ?? '').slice(0, LIMITE_TEMA));
   const [nome, setNome] = useState(obterNomeSalvo);
   const [posicao, setPosicao] = useState<Posicao>('tese');
   const [totalRodadas, setTotalRodadas] = useState(3);
   const [segundosPorTurno, setSegundosPorTurno] = useState(120);
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
+
+  const sortearTema = () => {
+    const outros = TEMAS.filter((opcao) => opcao !== tema);
+    setTema(outros[Math.floor(Math.random() * outros.length)]);
+  };
 
   const criar = async (evento: FormEvent) => {
     evento.preventDefault();
@@ -66,17 +74,21 @@ function NovoDebate() {
     <form className="arena-cartao" onSubmit={criar}>
       <h2>Criar um debate</h2>
 
-      <label className="arena-campo">
-        <span>Tema</span>
+      <div className="arena-campo">
+        <div className="arena-campo-topo">
+          <label htmlFor="tema">Tema</label>
+          <button type="button" className="arena-botao-texto" onClick={sortearTema}>Sortear</button>
+        </div>
         <input
+          id="tema"
           required
           minLength={5}
           maxLength={LIMITE_TEMA}
           value={tema}
-          placeholder="A tecnologia amplia a liberdade?"
+          placeholder="Uma pergunta que divida opiniões"
           onChange={(evento) => setTema(evento.target.value)}
         />
-      </label>
+      </div>
 
       <label className="arena-campo">
         <span>Seu nome</span>
@@ -108,22 +120,21 @@ function NovoDebate() {
       </fieldset>
 
       <div className="arena-linha">
-        <label className="arena-campo">
-          <span>Rodadas</span>
-          <select value={totalRodadas} onChange={(e) => setTotalRodadas(Number(e.target.value))}>
-            {OPCOES_RODADAS.map((opcao) => (
-              <option key={opcao} value={opcao}>{opcao}</option>
-            ))}
-          </select>
-        </label>
-        <label className="arena-campo">
-          <span>Tempo por turno</span>
-          <select value={segundosPorTurno} onChange={(e) => setSegundosPorTurno(Number(e.target.value))}>
-            {OPCOES_SEGUNDOS.map((opcao) => (
-              <option key={opcao} value={opcao}>{opcao / 60} min</option>
-            ))}
-          </select>
-        </label>
+        <OpcoesEmLinha
+          nome="rodadas"
+          legenda="Rodadas"
+          opcoes={OPCOES_RODADAS}
+          valor={totalRodadas}
+          aoMudar={setTotalRodadas}
+        />
+        <OpcoesEmLinha
+          nome="tempo"
+          legenda="Tempo por turno"
+          opcoes={OPCOES_SEGUNDOS}
+          valor={segundosPorTurno}
+          formatar={emMinutos}
+          aoMudar={setSegundosPorTurno}
+        />
       </div>
 
       {erro && <p className="arena-erro" role="alert">{erro}</p>}
@@ -186,16 +197,30 @@ function SalasAbertas() {
       <ul className="saguao-salas">
         {salas?.map((sala) => (
           <li key={sala.id}>
-            <Link to={`/debate/${sala.id}`}>
-              <span className={`arena-selo arena-selo-${sala.status}`}>{NOME_STATUS[sala.status]}</span>
-              <strong>{sala.tema}</strong>
-              <small>
-                {sala.tese ?? 'vaga aberta'} × {sala.antitese ?? 'vaga aberta'} · {sala.totalEspectadores} na plateia
-              </small>
-            </Link>
+            <LinhaDaSala sala={sala} />
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+function LinhaDaSala({ sala }: { sala: SalaResumo }) {
+  const vaga = sala.status === 'aguardando' ? POSICOES.find((posicao) => !sala[posicao]) : undefined;
+
+  return (
+    <Link to={`/debate/${sala.id}`}>
+      <strong>{sala.tema}</strong>
+      <span className={`arena-selo arena-selo-${sala.status}`}>{NOME_STATUS[sala.status]}</span>
+      <small>
+        {POSICOES.map((posicao) => (
+          <span key={posicao} className={`saguao-orador saguao-orador-${posicao}`}>
+            {sala[posicao] ?? 'Vaga aberta'}
+          </span>
+        ))}
+        <span>{sala.totalEspectadores} na plateia</span>
+      </small>
+      <span className="saguao-convite">{vaga ? `Defender a ${NOME_POSICAO[vaga]}` : 'Assistir'}</span>
+    </Link>
   );
 }

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { AcoesDebate } from '../hooks/useDebate';
 import { obterNomeSalvo, salvarNome } from '../services/identidade';
@@ -46,12 +46,16 @@ export default function AcaoDaSala({ debate, voce, acoes, conectado }: Props) {
       {debate.status === 'em_andamento' &&
         (participa ? (
           <Tribuna
+            posicao={voce.posicao}
             minhaVez={debate.turno === voce.posicao}
             bloqueado={bloqueado}
             aoEnviar={(texto) => executar(() => acoes.argumentar(texto))}
           />
         ) : (
-          <p className="sala-aviso">Você está na plateia. A votação abre ao fim das rodadas.</p>
+          <p className="sala-aviso">
+            {debate.turno && `${debate.participantes[debate.turno]?.nome} está com a palavra. `}
+            Você vota ao fim das rodadas.
+          </p>
         ))}
 
       {debate.status === 'votacao' && (
@@ -64,9 +68,17 @@ export default function AcaoDaSala({ debate, voce, acoes, conectado }: Props) {
       )}
 
       {debate.status === 'finalizado' && (
-        <Link className="retro-button retro-button-primary" to="/debate">
-          Voltar ao saguão
-        </Link>
+        <div className="sala-votos">
+          <Link className="retro-button retro-button-primary" to="/debate">
+            Voltar ao saguão
+          </Link>
+          <Link
+            className="retro-button retro-button-secondary"
+            to={`/debate?tema=${encodeURIComponent(debate.tema)}`}
+          >
+            Debater este tema
+          </Link>
+        </div>
       )}
 
       {erro && (
@@ -91,7 +103,7 @@ function Inicio({ debate, bloqueado, aoIniciar }: {
       <p className="sala-aviso">
         {pronto
           ? 'Os dois lados estão prontos. A Tese abre o debate.'
-          : 'Aguardando um oponente. Envie o convite para alguém.'}
+          : 'O debate começa quando houver um oponente na sala.'}
       </p>
       <button
         type="button"
@@ -148,14 +160,20 @@ function EscolhaPosicao({ debate, bloqueado, aoOcupar }: {
   );
 }
 
-function Tribuna({ minhaVez, bloqueado, aoEnviar }: {
+function Tribuna({ posicao, minhaVez, bloqueado, aoEnviar }: {
+  posicao: Posicao | null;
   minhaVez: boolean;
   bloqueado: boolean;
   aoEnviar: (texto: string) => Promise<boolean>;
 }) {
   // O rascunho continua editável fora do turno: dá para preparar a réplica.
   const [texto, setTexto] = useState('');
+  const campoRef = useRef<HTMLTextAreaElement>(null);
   const podeEnviar = minhaVez && !bloqueado && texto.trim() !== '';
+
+  useEffect(() => {
+    if (minhaVez) campoRef.current?.focus({ preventScroll: true });
+  }, [minhaVez]);
 
   const enviar = async (evento?: FormEvent) => {
     evento?.preventDefault();
@@ -163,10 +181,11 @@ function Tribuna({ minhaVez, bloqueado, aoEnviar }: {
   };
 
   return (
-    <form className="sala-tribuna" onSubmit={enviar}>
+    <form className={`sala-tribuna${minhaVez ? ` tribuna-${posicao}` : ''}`} onSubmit={enviar}>
       <label className="arena-campo">
         <span>{minhaVez ? 'Sua vez de falar' : 'Vez do oponente: prepare sua réplica'}</span>
         <textarea
+          ref={campoRef}
           rows={3}
           value={texto}
           maxLength={LIMITE_TEXTO}
@@ -180,7 +199,10 @@ function Tribuna({ minhaVez, bloqueado, aoEnviar }: {
           }}
         />
         <small>
-          {texto.length}/{LIMITE_TEXTO} · Enter envia, Shift + Enter quebra a linha
+          <b className={texto.length > LIMITE_TEXTO * 0.9 ? 'contador-perto' : undefined}>
+            {texto.length}/{LIMITE_TEXTO}
+          </b>
+          {' '}· Enter envia, Shift + Enter quebra a linha
         </small>
       </label>
       <button type="submit" className="retro-button retro-button-primary" disabled={!podeEnviar}>
@@ -212,11 +234,12 @@ function Votacao({ debate, voce, bloqueado, aoVotar }: {
           <button
             key={posicao}
             type="button"
-            className={`retro-button botao-${posicao}`}
+            className={`cedula botao-${posicao}`}
             disabled={bloqueado}
             onClick={() => aoVotar(posicao)}
           >
-            {NOME_POSICAO[posicao]} · {debate.participantes[posicao]?.nome}
+            <small>{NOME_POSICAO[posicao]}</small>
+            {debate.participantes[posicao]?.nome}
           </button>
         ))}
       </div>

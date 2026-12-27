@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AcaoDaSala from '../components/AcaoDaSala';
+import Argumentos from '../components/Argumentos';
 import CabecalhoArena from '../components/CabecalhoArena';
+import CartazDeEspera from '../components/CartazDeEspera';
+import DialogoAbandono from '../components/DialogoAbandono';
+import Placar from '../components/Placar';
+import Veredito from '../components/Veredito';
 import { useConexao } from '../hooks/useConexao';
-import { useCronometro } from '../hooks/useCronometro';
+import { useConvite } from '../hooks/useConvite';
 import { useDebate } from '../hooks/useDebate';
-import { NOME_POSICAO, NOME_STATUS } from '../textos';
-import type { Debate, MinhaVisao, Posicao, ResultadoDebate } from '../types/debate';
-import './HomePage.css';
+import { NOME_STATUS } from '../textos';
+import type { Debate, MinhaVisao } from '../types/debate';
 import './Arena.css';
 
 export default function DebatePage() {
@@ -21,6 +25,8 @@ function Sala({ debateId }: { debateId: string }) {
   const navegar = useNavigate();
   const conectado = useConexao();
   const { debate, prazo, voce, erroEntrada, acoes } = useDebate(debateId);
+  const [confirmando, setConfirmando] = useState(false);
+  useTituloDaAba(debate, voce);
 
   if (erroEntrada) {
     return (
@@ -49,9 +55,6 @@ function Sala({ debateId }: { debateId: string }) {
   const emJogo = voce.papel === 'participante' && debate.status === 'em_andamento';
 
   const sair = async () => {
-    if (emJogo) {
-      if (!window.confirm('Abandonar agora dá a vitória ao oponente. Sair mesmo assim?')) return;
-    }
     await acoes.abandonar();
     navegar('/debate');
   };
@@ -59,8 +62,13 @@ function Sala({ debateId }: { debateId: string }) {
   return (
     <div className="arena-pagina arena-pagina-sala">
       <CabecalhoArena>
-        <Convite debateId={debate.id} />
-        <button type="button" className="arena-botao-simples" onClick={sair}>
+        {/* Antes do início, o convite fica em destaque no cartaz. */}
+        {debate.status !== 'aguardando' && <Convite debateId={debate.id} />}
+        <button
+          type="button"
+          className="arena-botao-simples"
+          onClick={emJogo ? () => setConfirmando(true) : sair}
+        >
           {emJogo ? 'Abandonar' : 'Sair'}
         </button>
       </CabecalhoArena>
@@ -71,27 +79,39 @@ function Sala({ debateId }: { debateId: string }) {
           <h1>{debate.tema}</h1>
         </div>
 
-        <Placar debate={debate} voce={voce} prazo={prazo} />
-        <Historico debate={debate} />
+        <Placar debate={debate} minhaPosicao={voce.posicao} prazo={prazo} />
+        <Historico debate={debate} participa={voce.papel === 'participante'} />
         <AcaoDaSala debate={debate} voce={voce} acoes={acoes} conectado={conectado} />
       </main>
+
+      {/* O debate pode acabar com o diálogo aberto; aí não há mais o que abandonar. */}
+      <DialogoAbandono
+        aberto={confirmando && emJogo}
+        aoCancelar={() => setConfirmando(false)}
+        aoConfirmar={sair}
+      />
     </div>
   );
 }
 
-function Convite({ debateId }: { debateId: string }) {
-  const [copiado, setCopiado] = useState(false);
+/** Quem está em outra aba percebe pelo título que chegou a hora de agir. */
+function useTituloDaAba(debate: Debate | null, voce: MinhaVisao | null): void {
+  let aviso = '';
+  if (debate && voce) {
+    if (debate.turno && debate.turno === voce.posicao) aviso = 'Sua vez';
+    else if (debate.status === 'votacao' && voce.papel === 'espectador' && !voce.voto) aviso = 'Vote agora';
+  }
+  const titulo = [aviso, debate?.tema, 'Ágora'].filter(Boolean).join(' · ');
 
-  const copiar = async () => {
-    const link = `${window.location.origin}/debate/${debateId}`;
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 2_000);
-    } catch {
-      window.prompt('Copie o convite:', link);
-    }
-  };
+  useEffect(() => {
+    const anterior = document.title;
+    document.title = titulo;
+    return () => { document.title = anterior; };
+  }, [titulo]);
+}
+
+function Convite({ debateId }: { debateId: string }) {
+  const { copiado, copiar } = useConvite(debateId);
 
   return (
     <button type="button" className="arena-convite" onClick={copiar} title="Copiar link da sala">
@@ -101,98 +121,26 @@ function Convite({ debateId }: { debateId: string }) {
   );
 }
 
-function Placar({ debate, voce, prazo }: {
-  debate: Debate;
-  voce: MinhaVisao;
-  prazo: number | null;
-}) {
-  const segundos = useCronometro(prazo);
-
-  return (
-    <div className="placar">
-      <Lado posicao="tese" debate={debate} voce={voce} />
-      <div className="placar-centro">
-        <span>{debate.rodadaAtual > 0 ? `Rodada ${debate.rodadaAtual}/${debate.totalRodadas}` : `${debate.totalRodadas} rodada${debate.totalRodadas > 1 ? 's' : ''}`}</span>
-        <strong className={segundos !== null && segundos <= 10 ? 'placar-urgente' : undefined}>
-          {segundos === null ? 'VS' : formatarTempo(segundos)}
-        </strong>
-        <span>{debate.totalEspectadores} na plateia</span>
-      </div>
-      <Lado posicao="antitese" debate={debate} voce={voce} />
-    </div>
-  );
-}
-
-function Lado({ posicao, debate, voce }: { posicao: Posicao; debate: Debate; voce: MinhaVisao }) {
-  const orador = debate.participantes[posicao];
-  const naVez = debate.turno === posicao;
-
-  let situacao = '';
-  if (orador && !orador.conectado && debate.status !== 'finalizado') situacao = 'Reconectando…';
-  else if (naVez) situacao = 'Com a palavra';
-  else if (debate.resultado?.vencedor === posicao) situacao = 'Venceu';
-
-  return (
-    <div className={`placar-lado placar-${posicao}${naVez ? ' placar-na-vez' : ''}`}>
-      <span>{NOME_POSICAO[posicao]}{voce.posicao === posicao && ' · você'}</span>
-      <strong>{orador?.nome ?? 'Vaga aberta'}</strong>
-      <small>{situacao || '\u00A0'}</small>
-    </div>
-  );
-}
-
-function Historico({ debate }: { debate: Debate }) {
+function Historico({ debate, participa }: { debate: Debate; participa: boolean }) {
   const fimRef = useRef<HTMLDivElement>(null);
-  const total = debate.argumentos.length;
+  const { status, turno, rodadaAtual } = debate;
 
+  // Todo turno encerrado acrescenta algo ao fim da lista, mesmo sem argumento.
   useEffect(() => {
-    if (total > 0) fimRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [total, debate.status]);
+    if (rodadaAtual > 0) fimRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [status, turno, rodadaAtual]);
+
+  const ninguemFalou = status === 'em_andamento' && rodadaAtual === 1 && turno === 'tese';
 
   return (
-    <section className="historico" role="log" aria-label="Argumentos">
-      {total === 0 && !debate.resultado && (
-        <p className="sala-aviso historico-vazio">O salão repousa em silêncio.</p>
+    <div className="historico" role="log" aria-label="Argumentos">
+      {status === 'aguardando' && <CartazDeEspera debate={debate} participa={participa} />}
+      {ninguemFalou && (
+        <p className="sala-aviso historico-vazio">{debate.participantes.tese?.nome} abre o debate.</p>
       )}
-
-      {debate.argumentos.map((argumento) => (
-        <article key={argumento.id} className={`argumento argumento-${argumento.posicao} argumento-entrar`}>
-          <header>
-            {NOME_POSICAO[argumento.posicao]} · Rodada {argumento.rodada}
-            <strong>{argumento.autor}</strong>
-          </header>
-          <p>{argumento.conteudo}</p>
-        </article>
-      ))}
-
+      <Argumentos debate={debate} />
       {debate.resultado && <Veredito debate={debate} resultado={debate.resultado} />}
       <div ref={fimRef} />
-    </section>
-  );
-}
-
-function Veredito({ debate, resultado }: { debate: Debate; resultado: ResultadoDebate }) {
-  const { vencedor, motivo, votos } = resultado;
-  const nome = vencedor && debate.participantes[vencedor]?.nome;
-
-  let explicacao = `Tese ${votos.tese} × ${votos.antitese} Antítese`;
-  if (motivo === 'abandono') explicacao = 'O oponente abandonou a arena.';
-  if (motivo === 'sem_votos') explicacao = 'Nenhum voto foi registrado.';
-
-  return (
-    <div className="veredito">
-      <span>Veredito</span>
-      <h2>
-        {vencedor
-          ? `${nome} vence pela ${NOME_POSICAO[vencedor]}`
-          : motivo === 'votos' ? 'Empate' : 'Sem vencedor'}
-      </h2>
-      <p>{explicacao}</p>
     </div>
   );
-}
-
-function formatarTempo(segundos: number): string {
-  const minutos = Math.floor(segundos / 60);
-  return `${String(minutos).padStart(2, '0')}:${String(segundos % 60).padStart(2, '0')}`;
 }
