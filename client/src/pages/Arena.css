@@ -1,0 +1,559 @@
+/* Saguão e sala de debate. Cores e .retro-button vêm de HomePage.css. */
+
+.arena-pagina {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  background: var(--home-paper);
+  color: var(--home-ink);
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.arena-pagina :focus-visible {
+  outline: 3px solid var(--home-gold);
+  outline-offset: 2px;
+}
+
+.arena-pagina .retro-button {
+  cursor: pointer;
+}
+
+.arena-pagina .retro-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.arena-cabecalho {
+  display: flex;
+  min-height: 64px;
+  padding: 10px 24px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  border-bottom: 2px solid var(--home-ink);
+}
+
+.arena-conexao {
+  display: flex;
+  margin-right: auto;
+  align-items: center;
+  gap: 8px;
+  color: var(--home-muted);
+  font-size: 0.85rem;
+}
+
+.arena-luz {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--home-ink);
+  background: var(--home-antithesis);
+}
+
+.arena-luz-acesa {
+  background: var(--home-success);
+}
+
+.arena-botao-simples,
+.arena-convite {
+  display: flex;
+  min-height: 40px;
+  padding: 0 14px;
+  align-items: center;
+  gap: 12px;
+  border: 2px solid var(--home-ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.arena-convite {
+  background: var(--home-paper-dark);
+}
+
+.arena-codigo {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.arena-cartao {
+  display: flex;
+  padding: 24px;
+  flex-direction: column;
+  gap: 20px;
+  border: 2px solid var(--home-ink);
+  background: var(--home-paper);
+  box-shadow: 5px 5px 0 var(--home-ink);
+}
+
+.arena-cartao h2 {
+  font-size: 1.45rem;
+  font-weight: 700;
+}
+
+.arena-linha {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.arena-campo {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.arena-campo > span,
+.arena-posicoes legend {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.arena-campo small {
+  color: var(--home-muted);
+}
+
+.arena-campo input,
+.arena-campo select,
+.arena-campo textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 2px solid var(--home-ink);
+  border-radius: 0;
+  background: #f8f1e3;
+  color: var(--home-ink);
+  font-size: 1.05rem;
+  resize: none;
+}
+
+.arena-campo ::placeholder {
+  color: var(--home-muted);
+  opacity: 0.8;
+}
+
+.arena-posicoes {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.arena-posicoes legend {
+  margin-bottom: 6px;
+}
+
+.arena-posicao {
+  display: flex;
+  padding: 14px;
+  flex-direction: column;
+  border: 2px solid var(--home-ink);
+  cursor: pointer;
+}
+
+.arena-posicao input {
+  position: absolute;
+  opacity: 0;
+}
+
+.arena-posicao:has(input:focus-visible) {
+  outline: 3px solid var(--home-gold);
+  outline-offset: 2px;
+}
+
+.arena-posicao strong {
+  font-size: 1.15rem;
+}
+
+.arena-posicao-tese:has(input:checked),
+.arena-pagina .botao-tese {
+  background: var(--home-thesis);
+  color: var(--home-paper);
+}
+
+.arena-posicao-antitese:has(input:checked),
+.arena-pagina .botao-antitese {
+  background: var(--home-antithesis);
+  color: var(--home-paper);
+}
+
+.arena-erro {
+  color: #7a2318;
+  font-weight: 700;
+}
+
+.arena-selo {
+  align-self: flex-start;
+  padding: 5px 8px;
+  border: 2px solid var(--home-ink);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.55rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.arena-selo-em_andamento {
+  background: var(--home-antithesis);
+  color: var(--home-paper);
+}
+
+.arena-selo-votacao {
+  background: var(--home-gold);
+}
+
+/* A fonte pixelada não tem Í maiúsculo: "ANTíTESE". */
+.arena-pagina .botao-tese,
+.arena-pagina .botao-antitese {
+  text-transform: none;
+}
+
+/* ---------- Saguão ---------- */
+
+.saguao {
+  width: min(1100px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 44px 0 72px;
+}
+
+.saguao > h1 {
+  margin-bottom: 28px;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.saguao-colunas {
+  display: grid;
+  align-items: start;
+  gap: 32px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+
+.saguao-lateral {
+  display: grid;
+  gap: 32px;
+}
+
+.saguao-salas a {
+  display: flex;
+  padding: 14px 0;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid rgba(41, 37, 31, 0.3);
+}
+
+.saguao-salas a:hover strong {
+  text-decoration: underline;
+}
+
+.saguao-salas strong {
+  overflow-wrap: anywhere;
+  font-size: 1.1rem;
+}
+
+.saguao-salas small {
+  color: var(--home-muted);
+  font-size: 0.9rem;
+}
+
+/* ---------- Sala ---------- */
+
+.arena-pagina-sala {
+  height: 100dvh;
+}
+
+.sala {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.sala-vazia {
+  display: flex;
+  padding: 24px;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  text-align: center;
+}
+
+.sala-vazia h1 {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.sala-tema {
+  display: flex;
+  padding: 18px 24px;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.sala-tema .arena-selo {
+  align-self: center;
+}
+
+.sala-tema h1 {
+  overflow-wrap: anywhere;
+  font-size: clamp(1.2rem, 2.6vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.placar {
+  display: grid;
+  border-block: 3px solid var(--home-ink);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.placar-lado {
+  display: flex;
+  min-width: 0;
+  padding: 12px 24px;
+  flex-direction: column;
+  color: var(--home-paper);
+}
+
+.placar-tese {
+  background: var(--home-thesis);
+}
+
+.placar-antitese {
+  background: var(--home-antithesis);
+  text-align: right;
+}
+
+.placar-na-vez {
+  box-shadow: inset 0 -6px 0 var(--home-gold);
+}
+
+.placar-lado strong {
+  overflow: hidden;
+  font-size: 1.3rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placar-centro {
+  display: flex;
+  min-width: 170px;
+  padding: 12px 16px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--home-ink);
+  color: var(--home-paper-dark);
+  font-size: 0.85rem;
+}
+
+.placar-centro strong {
+  color: var(--home-gold);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 1.2rem;
+  font-weight: 400;
+}
+
+.placar-centro .placar-urgente {
+  color: #f08a75;
+}
+
+.historico {
+  display: flex;
+  min-height: 0;
+  padding: 28px 24px;
+  flex: 1;
+  flex-direction: column;
+  gap: 26px;
+  overflow-y: auto;
+}
+
+.historico > * {
+  width: min(100%, 980px);
+  margin-inline: auto;
+}
+
+.historico-vazio {
+  margin-block: auto;
+}
+
+.argumento {
+  display: flex;
+  flex-direction: column;
+}
+
+.argumento header {
+  display: flex;
+  margin-bottom: 6px;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--home-muted);
+  font-size: 0.9rem;
+}
+
+.argumento header strong {
+  font-size: 1.05rem;
+}
+
+.argumento p {
+  width: min(100%, 680px);
+  padding: 16px 20px;
+  border: 2px solid currentColor;
+  background: #f8f1e3;
+  overflow-wrap: anywhere;
+  font-size: 1.12rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.argumento p::first-letter {
+  font-size: 1.7em;
+  font-weight: 700;
+}
+
+.argumento-tese p,
+.argumento-tese header strong {
+  color: var(--home-thesis);
+}
+
+.argumento-antitese {
+  align-items: flex-end;
+}
+
+.argumento-antitese p,
+.argumento-antitese header strong {
+  color: var(--home-antithesis);
+}
+
+.veredito {
+  padding: 26px;
+  border: 3px double var(--home-ink);
+  background: var(--home-paper-dark);
+  text-align: center;
+}
+
+.veredito > span {
+  color: #74491c;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.65rem;
+}
+
+.veredito h2 {
+  margin: 12px 0 6px;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.4rem, 3.5vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.sala-acao {
+  display: flex;
+  padding: 18px 24px max(22px, env(safe-area-inset-bottom));
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  border-top: 2px solid var(--home-ink);
+  background: var(--home-paper-dark);
+}
+
+.sala-aviso {
+  color: #5e5548;
+  text-align: center;
+}
+
+.sala-escolha,
+.sala-tribuna {
+  display: flex;
+  width: min(100%, 980px);
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px;
+}
+
+.sala-tribuna {
+  flex-wrap: nowrap;
+}
+
+.sala-escolha .arena-campo {
+  min-width: 220px;
+}
+
+.sala-escolha .sala-aviso {
+  width: 100%;
+}
+
+.sala-votos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+}
+
+@media (max-width: 760px) {
+  .saguao-colunas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .arena-cabecalho {
+    padding: 10px 16px;
+    column-gap: 10px;
+  }
+
+  .arena-pagina-sala .arena-conexao {
+    width: calc(100% - 140px);
+    justify-content: flex-end;
+  }
+
+  .arena-cabecalho .home-logo {
+    font-size: 1.15rem;
+  }
+
+  .arena-linha .retro-button {
+    width: auto;
+  }
+
+  .sala-tema {
+    padding: 12px 16px;
+  }
+
+  .placar-lado {
+    padding: 10px 12px;
+  }
+
+  .placar-lado strong {
+    font-size: 1.05rem;
+  }
+
+  .placar-centro {
+    min-width: 112px;
+    padding: 10px 8px;
+  }
+
+  .placar-centro strong {
+    font-size: 0.95rem;
+  }
+
+  .historico {
+    padding: 20px 16px;
+  }
+
+  .sala-acao {
+    padding-inline: 16px;
+  }
+
+  .sala-tribuna {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sala-escolha .arena-campo {
+    min-width: 100%;
+  }
+}

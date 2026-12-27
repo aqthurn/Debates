@@ -6,6 +6,7 @@ import {
 } from 'react-router-dom';
 
 import HomePage from './pages/HomePage';
+import LobbyPage from './pages/LobbyPage';
 import DebatePage from './pages/DebatePage';
 
 export default function App() {
@@ -13,7 +14,8 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/debate" element={<DebatePage />} />
+        <Route path="/debate" element={<LobbyPage />} />
+        <Route path="/debate/:debateId" element={<DebatePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
