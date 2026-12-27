@@ -21,3 +21,17 @@ export const LIMITE_TEMA = 120;
 export const LIMITE_TEXTO = 500;
 export const OPCOES_RODADAS = [1, 3, 5];
 export const OPCOES_SEGUNDOS = [60, 120, 180];
+export const SEGUNDOS_VOTACAO = 60;
+
+export const emMinutos = (segundos: number) => `${segundos / 60} min`;
+
+export const TEMAS = [
+  'A tecnologia amplia a liberdade?',
+  'Existe mentira justificável?',
+  'O trabalho remoto isola as pessoas?',
+  'A arte precisa ser bela?',
+  'Voto deveria ser facultativo?',
+  'Redes sociais fazem mais mal do que bem?',
+  'É possível separar a obra do autor?',
+  'Errar ensina mais do que acertar?',
+];

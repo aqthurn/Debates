@@ -7,7 +7,7 @@ export default function CabecalhoArena({ children }: { children?: ReactNode }) {
 
   return (
     <header className="arena-cabecalho">
-      <Link className="home-logo" to="/">
+      <Link className="agora-logo" to="/">
         ÁGORA
       </Link>
 
@@ -16,7 +16,7 @@ export default function CabecalhoArena({ children }: { children?: ReactNode }) {
           aria-hidden="true"
           className={conectado ? 'arena-luz arena-luz-acesa' : 'arena-luz'}
         />
-        {conectado ? 'Conectado' : 'Conectando…'}
+        <span>{conectado ? 'Conectado' : 'Conectando…'}</span>
       </span>
 
       {children}
