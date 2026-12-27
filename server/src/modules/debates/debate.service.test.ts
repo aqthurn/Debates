@@ -120,6 +120,33 @@ test('votação encerra quando toda a plateia vota', () => {
     });
 });
 
+test('votação encerra quando sai o único que faltava votar', () => {
+    const debate = emVotacao(['caio', 'duda']);
+    servico.votar(debate.id, 'caio', 'tese');
+    servico.sairDoDebate(debate.id, 'duda');
+    assert.deepEqual(debate.resultado, {
+        vencedor: 'tese', motivo: 'votos', votos: { tese: 1, antitese: 0 },
+    });
+});
+
+test('votação continua se ainda falta alguém votar ou se a plateia esvaziou', () => {
+    const debate = emVotacao(['caio', 'duda']);
+    servico.sairDoDebate(debate.id, 'duda');
+    assert.equal(debate.status, 'votacao');
+    servico.sairDoDebate(debate.id, 'caio');
+    assert.equal(debate.status, 'votacao');
+});
+
+test('queda de conexão não encerra a votação: a pessoa pode voltar e votar', () => {
+    const debate = emVotacao(['caio', 'duda']);
+    servico.votar(debate.id, 'caio', 'tese');
+    servico.marcarDesconectado(debate.id, 'duda');
+    assert.equal(debate.status, 'votacao');
+    servico.entrarNoDebate(debate.id, 'duda');
+    assert.ok(servico.votar(debate.id, 'duda', 'antitese').ok);
+    assert.equal(debate.status, 'finalizado');
+});
+
 test('empate não tem vencedor', () => {
     const debate = emVotacao(['caio', 'duda']);
     servico.votar(debate.id, 'caio', 'tese');

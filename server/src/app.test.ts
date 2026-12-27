@@ -136,6 +136,34 @@ test('quem não volta perde por abandono', async () => {
     });
 });
 
+async function votacaoComUmVoto() {
+    const sala = await salaPronta();
+    const { ana, bia, caio, debateId } = sala;
+    const duda = await entrar(sessao('d'));
+    await duda.emitWithAck('entrar_no_debate', { debateId });
+    await ana.emitWithAck('iniciar_debate');
+    await ana.emitWithAck('enviar_argumento', { conteudo: 'Liberta.' });
+    await bia.emitWithAck('enviar_argumento', { conteudo: 'Limita.' });
+    assert.ok((await caio.emitWithAck('votar', { posicao: 'tese' })).ok);
+    return { ...sala, duda };
+}
+
+test('espectador que sai sem votar não prende a votação', async () => {
+    const { ana, duda } = await votacaoComUmVoto();
+    const fim = esperar(ana, (d) => d.status === 'finalizado');
+    duda.disconnect();
+    assert.equal((await fim).resultado?.vencedor, 'tese');
+});
+
+test('espectador que recarrega a página durante a votação ainda pode votar', async () => {
+    const { duda, debateId } = await votacaoComUmVoto();
+    duda.disconnect();
+    const dudaDeNovo = await entrar(sessao('d'));
+    await dudaDeNovo.emitWithAck('entrar_no_debate', { debateId });
+    await new Promise((r) => setTimeout(r, TOLERANCIA * 2));
+    assert.ok((await dudaDeNovo.emitWithAck('votar', { posicao: 'antitese' })).ok);
+});
+
 test('sala vazia é removida', async () => {
     const { ana, bia, caio, debateId } = await salaPronta();
     for (const client of [ana, bia, caio]) client.disconnect();

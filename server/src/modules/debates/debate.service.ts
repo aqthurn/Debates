@@ -167,10 +167,7 @@ export function votar(debateId: string, sessaoId: string, posicao: Posicao): Res
 
     debate.votos.set(sessaoId, posicao);
 
-    // Se toda a plateia já votou, não há por que esperar o cronômetro.
-    if (debate.espectadores.every((e) => debate.votos.has(e.sessaoId))) {
-        apurarVotos(debate);
-    }
+    encerrarSeTodosVotaram(debate);
     return { ok: true, debate };
 }
 
@@ -188,12 +185,16 @@ export function marcarDesconectado(debateId: string, sessaoId: string): Resultad
     return { ok: true, debate };
 }
 
-/** Saída definitiva: libera a posição antes do início ou dá a vitória ao oponente. */
+/**
+ * Saída definitiva: libera a posição antes do início ou dá a vitória ao oponente.
+ * Na votação, a apuração deixa de esperar por quem saiu.
+ */
 export function sairDoDebate(debateId: string, sessaoId: string): Resultado {
     const debate = debates.get(debateId);
     if (!debate) return falha(NAO_EXISTE);
 
     removerEspectador(debate, sessaoId);
+    encerrarSeTodosVotaram(debate);
 
     const participante = buscarParticipante(debate, sessaoId);
     if (!participante) return { ok: true, debate };
@@ -262,6 +263,13 @@ function contarVotos(debate: Debate): Record<Posicao, number> {
     const contagem = { tese: 0, antitese: 0 };
     for (const voto of debate.votos.values()) contagem[voto] += 1;
     return contagem;
+}
+
+/** Se toda a plateia já votou, não há por que esperar o cronômetro. */
+function encerrarSeTodosVotaram(debate: Debate): void {
+    // every() é true em lista vazia: sem ninguém na plateia, quem decide é o prazo.
+    if (debate.status !== 'votacao' || debate.espectadores.length === 0) return;
+    if (debate.espectadores.every((e) => debate.votos.has(e.sessaoId))) apurarVotos(debate);
 }
 
 function apurarVotos(debate: Debate): void {

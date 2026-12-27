@@ -26,6 +26,8 @@ type ArenaSocket = Socket<ClientToServerEvents, ServerToClientEvents, EventosInt
 
 const SAGUAO = 'saguao';
 const MAX_SALAS = 200;
+// Na votação, a sala espera só o tempo de um F5 por quem saiu da plateia.
+const MS_TOLERANCIA_PLATEIA = 5_000;
 
 export interface OpcoesArena {
     /** Tempo para voltar após uma queda antes de perder a posição. */
@@ -36,7 +38,7 @@ export interface OpcoesArena {
 // Os timers também moram aqui, para o serviço continuar puro.
 export function registrarDebates(io: ArenaServer, { msTolerancia }: OpcoesArena): void {
     const prazos = new Map<string, NodeJS.Timeout>();       // debateId → fim do turno/votação
-    const tolerancias = new Map<string, NodeJS.Timeout>();  // debateId:sessaoId → perda da posição
+    const tolerancias = new Map<string, NodeJS.Timeout>();  // debateId:sessaoId → saída definitiva
     const limpezas = new Map<string, NodeJS.Timeout>();     // debateId → remoção da sala vazia
 
     function cancelar(mapa: Map<string, NodeJS.Timeout>, chave: string): void {
@@ -106,13 +108,16 @@ export function registrarDebates(io: ArenaServer, { msTolerancia }: OpcoesArena)
         const resultado = servico.marcarDesconectado(debateId, sessaoId);
         if (!resultado.ok) return;
 
-        if (servico.buscarParticipante(resultado.debate, sessaoId)) {
-            agendar(tolerancias, `${debateId}:${sessaoId}`, msTolerancia, () => {
+        const { debate } = resultado;
+        const participa = servico.buscarParticipante(debate, sessaoId) !== null;
+        if (participa || debate.status === 'votacao') {
+            const ms = participa ? msTolerancia : Math.min(msTolerancia, MS_TOLERANCIA_PLATEIA);
+            agendar(tolerancias, `${debateId}:${sessaoId}`, ms, () => {
                 const saida = servico.sairDoDebate(debateId, sessaoId);
                 if (saida.ok) publicar(saida.debate);
             });
         }
-        publicar(resultado.debate);
+        publicar(debate);
         limparSeVazia(debateId);
     }
 
