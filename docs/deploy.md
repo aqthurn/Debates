@@ -113,9 +113,9 @@ Espere o status **Deployed**, anote o domínio `xxxx.cloudfront.net` e o ID da d
 
 1. Abra `https://api.agora.SEUDOMINIO.com.br` para acordar o servidor.
 2. Abra `https://agora.SEUDOMINIO.com.br/debate` em **duas janelas**.
-3. Envie um argumento: ele deve aparecer nas duas.
+3. Crie uma sala em uma janela, entre pela outra, inicie o debate e envie um argumento: ele deve aparecer nas duas.
 4. Em DevTools → Network → filtro **WS**: a conexão `/socket.io/` deve ter status **101**.
-5. Atualize a página em `/debate`: ela deve carregar normalmente, sem 404.
+5. Atualize a página dentro da sala (`/debate/CODIGO`): ela deve carregar sem 404, e você deve manter sua posição.
 
 ## Atualizar depois de um merge na `master`
 
